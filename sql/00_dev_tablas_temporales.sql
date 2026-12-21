@@ -12,10 +12,6 @@ CREATE TABLE paciente (
     nombre_completo  VARCHAR(120) NOT NULL,
     UNIQUE (tipo_documento, numero_documento)
 );
-CREATE TABLE medico (
-    id_medico       INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nombre_completo VARCHAR(120) NOT NULL
-);
 CREATE TABLE convenio (
     id_convenio  INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nombre       VARCHAR(100) NOT NULL,
@@ -31,7 +27,6 @@ INSERT INTO paciente (tipo_documento, numero_documento, nombre_completo) VALUES
  ('CC','1001','Ana Pérez (convenio vigente)'),
  ('CC','1002','Luis Gómez (sin convenio)'),
  ('CC','1003','Marta Ruiz (convenio vencido)');
-INSERT INTO medico (nombre_completo) VALUES ('Dra. Elena Rojas'), ('Dr. Carlos Mejía');
 INSERT INTO convenio (nombre, fecha_inicio, fecha_fin) VALUES
  ('Convenio vigente',  CURRENT_DATE - 365, CURRENT_DATE + 365),
  ('Convenio vencido',  CURRENT_DATE - 730, CURRENT_DATE - 30);

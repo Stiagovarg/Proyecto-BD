@@ -11,12 +11,16 @@ const { Client } = require('pg');
 const ORDEN = [
   '00_dev_tablas_temporales.sql',
   '02_citas.sql',
+  '03_medicos.sql',
   '99_foreign_keys_citas.sql',
+  '05_datos_prueba_medicos.sql',
   '05_datos_prueba_citas.sql',
   '00b_dev_descuento.sql',
   '04_facturacion.sql',
   '99_foreign_keys_facturacion.sql',
+  '99_foreign_keys_medicos.sql',
   '05_datos_prueba_facturacion.sql',
+  '05b_datos_prueba_especialidad_servicio.sql',
 ];
 const SIN_DEV = ['00_dev_tablas_temporales.sql', '00b_dev_descuento.sql'];
 
