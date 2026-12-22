@@ -11,6 +11,8 @@ Proyecto de Bases de Datos: aplicación web para administrar un centro médico (
 | Sergio Alejandro Quintero Bolívar | 2559869 | Médicos, especialidades y horarios | HU 13-18 |
 | Santiago Alfonso Vargas Espitia | 2559962 | Servicios adicionales y facturación | HU 19-24 |
 
+**Enlace del video:** https://youtu.be/mPCIF7K-k-M
+
 ## ¿De qué se trata?
 
 - **Pacientes:** registro, consulta y actualización de pacientes (afiliados, particulares o por convenio), aseguradoras, empresas, convenios y descuentos.
