@@ -44,9 +44,9 @@
 <script>
 const $ = (s) => document.querySelector(s);
 const MENU = {
-  administrador: [['/citas.html', 'Costos de consulta']],
-  recepcionista: [['/citas.html', 'Citas y atención sin cita'], ['/facturacion.html', 'Facturación']],
-  directivo: [['/citas.html', 'Informes de citas'], ['/facturacion.html', 'Consolidado de servicios']],
+  administrador: [['/pacientes.html', 'Aseguradoras y convenios'], ['/citas.html', 'Costos de consulta'], ['/medicos.html', 'Médicos y horarios']],
+  recepcionista: [['/pacientes.html', 'Pacientes'], ['/citas.html', 'Citas y atención sin cita'], ['/medicos.html', 'Médicos y horarios'], ['/facturacion.html', 'Facturación']],
+  directivo: [['/citas.html', 'Informes de citas'], ['/medicos.html', 'Médicos y horarios'], ['/facturacion.html', 'Consolidado de servicios']],
 };
 function pintar(s) {
   $('#login').hidden = true; $('#inicio').hidden = false; $('#sesion').hidden = false;

@@ -40,3 +40,24 @@ CREATE TRIGGER trg_cita_dentro_de_horario
 BEFORE INSERT OR UPDATE OF id_medico, fecha_hora_programada, id_tipo_consulta ON cita
 FOR EACH ROW WHEN (NEW.estado_cita = 'agendada')
 EXECUTE FUNCTION fn_cita_dentro_de_horario();
+
+-- HU11: solo se asigna un médico activo y dentro de su horario
+CREATE FUNCTION fn_turno_medico_disponible() RETURNS trigger AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM medico m JOIN horario h USING (id_medico)
+        WHERE m.id_medico = NEW.id_medico AND m.activo
+          AND h.dia_semana = (ARRAY['lunes','martes','miercoles','jueves','viernes','sabado','domingo'])
+              [EXTRACT(ISODOW FROM LOCALTIMESTAMP)::int]
+          AND LOCALTIME >= h.hora_inicio AND LOCALTIME < h.hora_fin
+    ) THEN
+        RAISE EXCEPTION 'El médico no está disponible en este momento.';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_turno_medico_disponible
+BEFORE INSERT OR UPDATE OF id_medico ON turno
+FOR EACH ROW WHEN (NEW.estado_turno = 'asignado')
+EXECUTE FUNCTION fn_turno_medico_disponible();

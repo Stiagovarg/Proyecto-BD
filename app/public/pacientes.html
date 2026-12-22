@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pacientes · Salud Vital</title>
+<style>body{font:15px/1.5 "Segoe UI",Arial,sans-serif;background:#f4f7f6;color:#16302d;max-width:980px;margin:auto;padding:16px}
+section{background:#fff;border:1px solid #d5e0de;border-radius:8px;padding:14px;margin:12px 0;overflow-x:auto}
+input,select,button{font:inherit;padding:6px;margin:3px}button{background:#0b6b68;color:#fff;border:0;border-radius:6px}
+td,th{padding:5px 8px;border-bottom:1px solid #d5e0de;text-align:left}</style></head>
+<body><a href="/">← Menú</a><h1>Pacientes, aseguradoras y convenios</h1><div id="app"></div>
+<script>
+const DOC=['tipo_documento:CC|TI|CE|PA|RC','numero_documento'], SN='activo:true|false';
+const CAT=['categoria:afiliado|particular|convenio','id_aseguradora@aseguradoras','numero_afiliacion','regimen:contributivo|subsidiado|especial','id_convenio@convenios','carnet_empresarial'];
+const DIR=['correo','ciudad','barrio','calle','telefono'];
+const A='administrador', R='recepcionista';
+const OPS=[
+ ['Registrar paciente',[R],'POST','registro',[...DOC,'primer_nombre','segundo_nombre','primer_apellido','segundo_apellido','fecha_nacimiento',...DIR,...CAT]],
+ ['Consultar paciente',[R],'GET','consulta',DOC],
+ ['Actualizar paciente (vacío = sin cambio)',[R],'PUT','actualizar',[...DOC,...DIR,'reemplazar_telefonos:true|false',...CAT]],
+ ['Descuentos del paciente',[R],'GET','descuentos',DOC],
+ ['Ver aseguradoras',[A],'GET','aseguradoras',[]],
+ ['Crear aseguradora',[A],'POST','aseguradoras',['nit','nombre','telefono']],
+ ['Editar o desactivar aseguradora',[A],'PUT','aseguradoras/:id',['id@aseguradoras','nombre','telefono',SN]],
+ ['Eliminar aseguradora',[A],'DELETE','aseguradoras/:id',['id@aseguradoras']],
+ ['Crear empresa',[A],'POST','empresas',['nit','razon_social','telefono','correo']],
+ ['Ver convenios',[A],'GET','convenios',[]],
+ ['Crear convenio',[A],'POST','convenios',['id_empresa@empresas','nombre','fecha_inicio','fecha_fin','beneficios']],
+ ['Editar convenio',[A],'PUT','convenios/:id',['id@convenios','fecha_inicio','fecha_fin','estado:activo|inactivo','beneficios']],
+ ['Definir descuento',[A],'POST','descuentos',['id_convenio@convenios','id_tipo_consulta@tipos','porcentaje']]];
+const api=async(u,o)=>{const r=await fetch(u,o),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Error');return d};
+const esc=(x)=>String(x??'').replace(/[&<>"]/g,(c)=>'&#'+c.charCodeAt(0)+';');
+const tabla=(f)=>f.length?'<table><tr>'+Object.keys(f[0]).map((k)=>'<th>'+esc(k)).join('')+f.map((x)=>'<tr>'+Object.values(x).map((v)=>'<td>'+esc(v)).join('')).join('')+'</table>':'<p>No hay resultados.</p>';
+function campo(c){
+  const [n,src]=c.split('@'); if(src)return `<select name="${n}" data-src="${src}"></select>`;
+  const [m,o]=c.split(':'); if(o)return `<select name="${m}"><option value="">${m}…</option>${o.split('|').map((x)=>'<option>'+x).join('')}</select>`;
+  const t={fecha_nacimiento:'date',fecha_inicio:'date',fecha_fin:'date',porcentaje:'number',fecha:'date',desde:'date',hasta:'date',inicio:'time',fin:'time',piso:'number'}[c]||'text';
+  return `<label>${c} <input name="${c}" type="${t}"></label>`;
+}
+async function catalogos(){
+  for(const s of document.querySelectorAll('select[data-src]')){
+    const prev=s.value, f=await api('/api/pacientes/'+s.dataset.src);
+    s.innerHTML=`<option value="">${s.name}…</option>`+f.map((x)=>`<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+    s.value=prev;
+  }
+}
+api('/api/auth/me').then((yo)=>{
+  for(const [titulo,roles,metodo,ruta,campos] of OPS){
+    if(!roles.includes(yo.rol))continue;
+    const s=document.createElement('section');
+    s.innerHTML=`<h3>${titulo}</h3><form>${campos.map(campo).join('')}<button>Enviar</button></form><div></div>`;
+    s.querySelector('form').onsubmit=async(e)=>{
+      e.preventDefault();
+      const d=Object.fromEntries(new FormData(e.target)); let u='/api/pacientes/'+ruta.replace(':id',d.id||0); const o={method:metodo};
+      if(metodo==='GET')u+='?'+new URLSearchParams(d); else{o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(d)}
+      const out=s.lastElementChild;
+      try{const f=await api(u,o);out.innerHTML=metodo==='GET'?tabla(f):f.length?'<p>Guardado.</p>':'<p>No se encontró el registro.</p>';await catalogos()}catch(x){out.textContent=x.message}
+    };
+    document.getElementById('app').append(s);
+  }
+  return catalogos();
+}).catch(()=>location.href='/');
+</script></body></html>
