@@ -91,6 +91,20 @@ router.get('/del-dia', recep, ruta(async (req, res) => {
              mensaje: r.rows.length ? null : 'El paciente no tiene una cita vigente para hoy.' });
 }));
 
+// Citas abiertas de un paciente, para finalizarlas o cancelarlas
+router.get('/activas', recep, ruta(async (req, res) => {
+  const p = await buscarPaciente(pool, req.query.tipo, req.query.numero);
+  const r = await pool.query(
+    `SELECT c.id_cita, c.fecha_hora_programada, c.estado_cita, t.nombre AS tipo_consulta, m.nombre_completo AS medico
+     FROM cita c
+     JOIN tipo_consulta t ON t.id_tipo_consulta = c.id_tipo_consulta
+     JOIN medico m ON m.id_medico = c.id_medico
+     WHERE c.id_paciente = $1 AND c.estado_cita IN ('agendada','en curso')
+     ORDER BY c.fecha_hora_programada`, [p.id_paciente]);
+  res.json({ paciente: p.nombre_completo, citas: r.rows,
+             mensaje: r.rows.length ? null : 'El paciente no tiene citas agendadas ni en curso.' });
+}));
+
 router.post('/:id/llegada', recep, ruta(async (req, res) => {
   const r = await pool.query(
     `UPDATE cita SET estado_cita = 'en curso'
