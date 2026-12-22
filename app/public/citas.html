@@ -63,7 +63,7 @@ const val = (p) => ({ tipo: $(`#${p}-tipo`).value, numero: $(`#${p}-num`).value.
 
 const TABS = {
   administrador: [['costos', 'Costos de consulta']],
-  recepcionista: [['agendar', 'Agendar cita'], ['llegada', 'Registrar llegada'], ['sincita', 'Atención sin cita']],
+  recepcionista: [['agendar', 'Agendar cita'], ['llegada', 'Registrar llegada'], ['sincita', 'Atención sin cita'], ['cierre', 'Finalizar o cancelar']],
   directivo: [['informe', 'Citas de un paciente'], ['cancel', 'Tasa de cancelación']],
 };
 
@@ -113,6 +113,25 @@ function vistaLlegada() {
   }));
 }
 
+/* ---------- Finalizar o cancelar (HU10) ---------- */
+function vistaCierre() {
+  $('#panel').innerHTML = `<h2>Finalizar o cancelar una cita</h2><div class="fila">${ident('f')}<button id="f-bus">Buscar citas</button></div><div id="f-res"></div>`;
+  const buscar = async () => {
+    const { tipo, numero } = val('f');
+    const d = await api(`/activas?tipo=${encodeURIComponent(tipo)}&numero=${encodeURIComponent(numero)}`);
+    $('#f-res').innerHTML = d.mensaje ? `<p class="vacio">${esc(d.mensaje)}</p>` : `<p>${esc(d.paciente)}</p><table><tr><th>Fecha y hora</th><th>Médico</th><th>Tipo</th><th>Estado</th><th></th></tr>
+      ${d.citas.map((c) => `<tr><td>${fh(c.fecha_hora_programada)}</td><td>${esc(c.medico)}</td><td>${esc(c.tipo_consulta)}</td><td>${esc(c.estado_cita)}</td>
+      <td>${c.estado_cita === 'en curso' ? `<button class="chico" data-c="${c.id_cita}" data-op="finalizar">Finalizar</button> ` : ''}<button class="chico" data-c="${c.id_cita}" data-op="cancelar">Cancelar cita</button></td></tr>`).join('')}</table>`;
+    $('#f-res').querySelectorAll('button[data-op]').forEach((b) => b.addEventListener('click', accion(async () => {
+      const { c, op } = b.dataset;
+      if (op === 'cancelar' && !confirm(`¿Cancelar la cita ${c}? No se puede deshacer.`)) return;
+      await api(`/${c}/${op}`, 'POST'); await buscar();
+      aviso('ok', op === 'finalizar' ? `Cita ${c} finalizada. Ya se puede facturar.` : `Cita ${c} cancelada.`);
+    })));
+  };
+  $('#f-bus').addEventListener('click', accion(buscar));
+}
+
 /* ---------- Atención sin cita (HU11) ---------- */
 async function vistaSinCita() {
   const [disp, cola, tipos] = await Promise.all([api('/medicos-disponibles'), api('/turnos/cola'), api('/tipos')]);
@@ -160,7 +179,7 @@ function vistaCancel() {
   }));
 }
 
-const VISTAS = { costos: vistaCostos, agendar: vistaAgendar, llegada: vistaLlegada, sincita: vistaSinCita, informe: vistaInforme, cancel: vistaCancel };
+const VISTAS = { costos: vistaCostos, agendar: vistaAgendar, llegada: vistaLlegada, sincita: vistaSinCita, cierre: vistaCierre, informe: vistaInforme, cancel: vistaCancel };
 function abrir(id) {
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === id));
   $('#aviso').innerHTML = ''; accion(VISTAS[id])();
