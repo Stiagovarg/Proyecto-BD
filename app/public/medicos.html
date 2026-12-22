@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Médicos · Salud Vital</title>
+<style>body{font:15px/1.5 "Segoe UI",Arial,sans-serif;background:#f4f7f6;color:#16302d;max-width:980px;margin:auto;padding:16px}
+section{background:#fff;border:1px solid #d5e0de;border-radius:8px;padding:14px;margin:12px 0;overflow-x:auto}
+input,select,button{font:inherit;padding:6px;margin:3px}button{background:#0b6b68;color:#fff;border:0;border-radius:6px}
+td,th{padding:5px 8px;border-bottom:1px solid #d5e0de;text-align:left}</style></head>
+<body><a href="/">← Menú</a><h1>Médicos, especialidades y horarios</h1><div id="app"></div>
+<script>
+const ESP='id_especialidad@especialidades', MED='id_medico@medicos', DIAS='dia:lunes|martes|miercoles|jueves|viernes|sabado|domingo', SN='activo:true|false';
+const A='administrador', R='recepcionista', D='directivo';
+// [título, roles, método, ruta, campos]
+const OPS=[
+ ['Consultar médicos',[A,R,D],'GET','medicos',['buscar']],
+ ['Registrar médico',[A],'POST','medicos',['registro','nombre','telefono',ESP,'id_consultorio@consultorios','id_supervisor@medicos']],
+ ['Editar médico (vacío = sin cambio)',[A],'PUT','medicos/:id',['id@medicos','nombre',ESP,'id_consultorio@consultorios','id_supervisor@medicos',SN]],
+ ['Agregar teléfono',[A],'POST','telefonos',[MED,'telefono']],
+ ['Ver especialidades',[A,R,D],'GET','especialidades',[]],
+ ['Crear especialidad',[A],'POST','especialidades',['nombre','descripcion']],
+ ['Editar o inactivar especialidad',[A],'PUT','especialidades/:id',['id@especialidades','nombre','descripcion',SN]],
+ ['Vincular servicio a especialidad',[A],'POST','vinculos',[ESP,'id_servicio@servicios']],
+ ['Ver consultorios',[A],'GET','consultorios',[]],
+ ['Crear consultorio',[A],'POST','consultorios',['numero','piso']],
+ ['Ver horarios',[A,R,D],'GET','horarios',[]],
+ ['Crear horario',[A],'POST','horarios',[MED,DIAS,'inicio','fin']],
+ ['Modificar horario',[A],'PUT','horarios/:id',['id@horarios',DIAS,'inicio','fin']],
+ ['Eliminar horario',[A],'DELETE','horarios/:id',['id@horarios']],
+ ['Médicos disponibles',[R],'GET','disponibles',[ESP,'fecha']],
+ ['Especialidades y servicios',[D],'GET','oferta',[SN]],
+ ['Ocupación por médico',[D],'GET','ocupacion',['desde','hasta',ESP]]];
+const api=async(u,o)=>{const r=await fetch(u,o),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Error');return d};
+const esc=(x)=>String(x??'').replace(/[&<>"]/g,(c)=>'&#'+c.charCodeAt(0)+';');
+const tabla=(f)=>f.length?'<table><tr>'+Object.keys(f[0]).map((k)=>'<th>'+esc(k)).join('')+f.map((x)=>'<tr>'+Object.values(x).map((v)=>'<td>'+esc(v)).join('')).join('')+'</table>':'<p>No hay resultados.</p>';
+function campo(c){
+  const [n,src]=c.split('@'); if(src)return `<select name="${n}" data-src="${src}"></select>`;
+  const [m,o]=c.split(':'); if(o)return `<select name="${m}"><option value="">${m}…</option>${o.split('|').map((x)=>'<option>'+x).join('')}</select>`;
+  const t={fecha:'date',desde:'date',hasta:'date',inicio:'time',fin:'time',piso:'number'}[c]||'text';
+  return `<label>${c} <input name="${c}" type="${t}"></label>`;
+}
+async function catalogos(){
+  for(const s of document.querySelectorAll('select[data-src]')){
+    const prev=s.value, f=await api('/api/medicos/'+s.dataset.src);
+    s.innerHTML=`<option value="">${s.name}…</option>`+f.map((x)=>`<option value="${x.id}">${esc(x.nombre||x.medico+' '+x.dia_semana+' '+x.hora_inicio)}</option>`).join('');
+    s.value=prev;
+  }
+}
+api('/api/auth/me').then((yo)=>{
+  for(const [titulo,roles,metodo,ruta,campos] of OPS){
+    if(!roles.includes(yo.rol))continue;
+    const s=document.createElement('section');
+    s.innerHTML=`<h3>${titulo}</h3><form>${campos.map(campo).join('')}<button>Enviar</button></form><div></div>`;
+    s.querySelector('form').onsubmit=async(e)=>{
+      e.preventDefault();
+      const d=Object.fromEntries(new FormData(e.target)); let u='/api/medicos/'+ruta.replace(':id',d.id||0); const o={method:metodo};
+      if(metodo==='GET')u+='?'+new URLSearchParams(d); else{o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(d)}
+      const out=s.lastElementChild;
+      try{const f=await api(u,o);out.innerHTML=metodo==='GET'?tabla(f):f.length?'<p>Guardado.</p>':'<p>No se encontró el registro.</p>';await catalogos()}catch(x){out.textContent=x.message}
+    };
+    document.getElementById('app').append(s);
+  }
+  return catalogos();
+}).catch(()=>location.href='/');
+</script></body></html>

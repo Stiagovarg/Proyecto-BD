@@ -127,7 +127,11 @@ router.get('/medicos-disponibles', recep, ruta(async (req, res) => {
   const r = await pool.query(
     `SELECT m.id_medico, m.nombre_completo
      FROM medico m
-     WHERE NOT EXISTS (SELECT 1 FROM cita c WHERE c.id_medico = m.id_medico AND c.estado_cita = 'en curso')
+     WHERE m.activo
+       AND EXISTS (SELECT 1 FROM horario h WHERE h.id_medico = m.id_medico
+             AND h.dia_semana = (ARRAY['lunes','martes','miercoles','jueves','viernes','sabado','domingo'])[EXTRACT(ISODOW FROM LOCALTIMESTAMP)::int]
+             AND LOCALTIME >= h.hora_inicio AND LOCALTIME < h.hora_fin)
+       AND NOT EXISTS (SELECT 1 FROM cita c WHERE c.id_medico = m.id_medico AND c.estado_cita = 'en curso')
        AND NOT EXISTS (SELECT 1 FROM turno t WHERE t.id_medico = m.id_medico AND t.estado_turno = 'asignado')
      ORDER BY m.nombre_completo`);
   res.json({ medicos: r.rows, mensaje: r.rows.length ? null : 'No hay médicos disponibles. Deje al paciente en espera o sugiera una cita.' });
