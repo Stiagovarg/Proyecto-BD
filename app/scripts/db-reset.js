@@ -6,23 +6,23 @@ const path = require('path');
 const readline = require('readline');
 const { Client } = require('pg');
 
-// Con tablas temporales de desarrollo (00 y 00b). Cuando existan 01_pacientes.sql y 03_medicos.sql,
-// se agregan aquí antes del 04 y se quitan 00 y 00b.
 const ORDEN = [
-  '00_dev_tablas_temporales.sql',
+  '01_pacientes.sql',
   '02_citas.sql',
   '03_medicos.sql',
+  '99_foreign_keys_pacientes.sql',
   '99_foreign_keys_citas.sql',
   '05_datos_prueba_medicos.sql',
+  '05_datos_prueba_pacientes.sql',
   '05_datos_prueba_citas.sql',
-  '00b_dev_descuento.sql',
+  '05b_datos_prueba_descuento.sql',
   '04_facturacion.sql',
   '99_foreign_keys_facturacion.sql',
   '99_foreign_keys_medicos.sql',
   '05_datos_prueba_facturacion.sql',
   '05b_datos_prueba_especialidad_servicio.sql',
 ];
-const SIN_DEV = ['00_dev_tablas_temporales.sql', '00b_dev_descuento.sql'];
+const SIN_DEV = []; // ya no hay tablas temporales de desarrollo
 
 const conn = { host: process.env.PGHOST, port: Number(process.env.PGPORT || 5432), user: process.env.PGUSER, password: process.env.PGPASSWORD };
 const base = process.env.PGDATABASE;
